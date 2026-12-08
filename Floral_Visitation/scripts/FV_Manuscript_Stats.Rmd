@@ -1,0 +1,485 @@
+---
+title: "Floral Visitation Manuscript Stats"
+output: pdf_document:
+  df_print: paged
+---
+
+# 1.0 Acquire the Data
+
+#### Stigma Variables:
+
+  1. **enter_flower_top:** Did the bird enter the top of the flower? Quantification: it is 1 if drink_from_flower is 1 AND if drink_from_bract and robbing are both 0; if drink_from_flower is NULL, then enter_flower_top should also be NULL; otherwise enter_flower_top should be 0. 
+    
+  2. **anther_contact:** Did the bird make contact with the anthers? Directly measured with the "anther_contact" variable.
+  
+  3. **stigma_contact:** Did the bird make contact with the stigma? This can be calculated in two ways: with "contact_wt_stigma", which is an estimate of stigma contact based on visual cues and with "anther_sprawl", which determines whether or not the anthers sprawled around the bill of the bird, acting as a more strict proxy for stigma contact.
+  
+  4. **down_pressure:** Did the bird put downward pressure on the flower? Directly measured with the "down_pressure" variable.
+  
+  5. **pollen_spray:** Did the pollen spray as the bird left the flower? Directly measured with the "pollen_spray" variable.
+  
+#### Stigma calculations
+
+- stigma_sum: the sum of the 5 relevant stigma interactions. This was calculated with the following rules: it is the sum of contact_wt_stigma, anther_sprawl, down_pressure, pollen_spray, and enter_flower_top, where if drink_from_flower is NULL, stimga_sum is also be NULL. 
+
+- stigma_sum_no_na: the sum of the 5 relevant stigma interactions where if one of the 5 variables is NULL, the total is also NULL so as not to skew the result. This was calculated with the following rules: it is the sum of contact_wt_stigma, anther_sprawl, down_pressure, pollen_spray, and enter_flower_top, where if any of the variables are NULL, stimga_sum is also be NULL.
+
+
+#### Things to consider:
+
+Each visit to a flower is currently defined as each time a bird makes contact with a flower and then loses it. A new visit occurs when a bird re-gains that contact with the flower. In the case of legitimate visits, individual visits were easy to distinguish. In the case of robbers, thieves, or bract drinkers, it was less clear. One simple solution would be to remove all instances of bract drinking. In most cases, "drink_from_bract" and "drink_from_flower" were mutually exclusive, however, there are some visits where "drink_from_bract" and "drink_from_flower" are both marked, this is when I wasn't sure if the bird was robbing the flower or drinking from the bract. Removing all cases where "drink_from_bract" = 1 would resolve this issue. 
+
+**Note:** The difference between the query in FV_Manuscript_Stats and Stigma_Interactions is that Stigma_Interactions used "contact_wt_stigma" as the first variable instead of "contact_wt_anthers" as in FV_Manuscript_Stats. Both notebooks use "anther_contact" as the second variable. 
+
+## 1.1 General Query for Data
+```{r}
+source("sqlite_db.R")
+
+# Create query
+query <- 
+"
+SELECT 
+    v.drink_from_flower,
+    v.drink_from_bract,
+    v.robbing,
+    v.contact_wt_stigma,
+    v.anther_sprawl,
+    v.anther_contact,
+    v.down_pressure,
+    v.pollen_spray,
+    vi.species,
+    vi.sex,
+    v.first_contact,
+    v.end_contact,
+    vid.id AS video_id,
+    f.id AS flower_id,
+    vid.date,
+    vid.framerate,
+    CASE 
+        WHEN v.drink_from_flower IS NULL THEN NULL
+        WHEN v.drink_from_flower = 1 AND COALESCE(v.drink_from_bract, 0) = 0 AND COALESCE(v.robbing, 0) = 0 THEN 1
+        ELSE 0
+    END AS enter_flower_top,
+    CASE 
+        WHEN v.drink_from_flower IS NULL THEN NULL
+        ELSE COALESCE(v.anther_contact, 0) + COALESCE(v.anther_sprawl, 0) + COALESCE(v.down_pressure, 0) + COALESCE(v.pollen_spray, 0) +
+             CASE 
+                 WHEN v.drink_from_flower = 1 AND COALESCE(v.drink_from_bract, 0) = 0 AND COALESCE(v.robbing, 0) = 0 THEN 1
+                 ELSE 0
+             END
+    END AS stigma_sum,
+    CASE 
+        WHEN v.anther_contact IS NULL OR v.anther_sprawl IS NULL OR v.down_pressure IS NULL OR v.pollen_spray IS NULL OR
+             (v.drink_from_flower IS NOT NULL AND (v.drink_from_bract IS NULL OR v.robbing IS NULL)) THEN NULL
+        ELSE COALESCE(v.anther_contact, 0) + COALESCE(v.anther_sprawl, 0) + COALESCE(v.down_pressure, 0) + COALESCE(v.pollen_spray, 0) +
+             CASE 
+                 WHEN v.drink_from_flower = 1 AND COALESCE(v.drink_from_bract, 0) = 0 AND COALESCE(v.robbing, 0) = 0 THEN 1
+                 ELSE 0
+             END
+    END AS stigma_sum_no_na
+FROM 
+    visit v
+JOIN 
+    visitor vi ON v.visitor = vi.id
+JOIN 
+    video vid ON v.video = vid.id
+JOIN 
+    flower f ON v.flower = f.id;
+  "
+  
+# Execute query and store result
+Manuscript_data <- execute_query(query)
+Manuscript_data
+```
+
+## 1.2 Summarize the Data
+```{r}
+library(dplyr)
+
+table(Manuscript_data$species, Manuscript_data$sex)
+
+Manuscript_data %>%
+  group_by(species, sex) %>%
+  summarise(total = sum(drink_from_bract, drink_from_flower, na.rm = TRUE), 
+            pollen_spray = sum(pollen_spray, na.rm = TRUE),
+            contact_wt_stigma = sum(contact_wt_stigma, na.rm = TRUE),
+            anther_sprawl = sum(anther_sprawl, na.rm=TRUE),
+            drink_from_bract = sum(drink_from_bract, na.rm=TRUE),
+            robbing = sum(robbing, na.rm = TRUE))
+```
+
+## 1.3 Clean Data
+MD = Manuscript Data
+
+All rows where the bird did not make contact with the flower were removed. This includes robbing and thieving.
+
+All rows where "stigma_sum_no_na" was equal to NA were also removed. This occured when data was missing from any of the 5 stigma variables. 
+
+```{r}
+# Remove rows with NA's 
+MD_Full <- Manuscript_data %>% filter(is.na(stigma_sum_no_na) == FALSE) 
+
+MD_Full <- MD_Full %>% filter(is.na(drink_from_bract) == FALSE) 
+
+# Filter for rows where drink_from_bract = 0
+MD <- MD_Full %>% filter(drink_from_bract == 0) # went from 113 to 73 rows 
+
+table(MD$species) 
+```
+
+# 2.0 Reproductive Potential 
+
+Are trapliners more likely to contribute to HETO reproduction?
+
+## 2.1 Foraging Types
+Group Trapliners and Territorials
+
+```{r}
+# Add column for "foraging", referring to foraging type (trapliner vs. territorial)
+library(data.table)
+MD <- as.data.table(MD)
+
+MD[, foraging := ifelse(species %in% c("GREH", "VISA"), "trapliner", 
+                        ifelse(species %in% c("SBRH", "CRWO"), "territorial", NA))]
+
+# Create a "species_id" column, combining species and sex
+MD$species_id <- paste(MD$species, MD$sex, sep="-")
+```
+
+## 2.2 Reproductive Potential
+No Reproductive Potential: Group 0's and 1's
+Reproductive Potential: Group 2-5's
+
+If the bird did not enter the top of the flower (enter_flower_top = 0), stigma_sum_no_na must = 0, because none of the other steps would be able to occur. If the bird did not touch the anthers (anther_contact = 0), stigma_sum_no_na must => 1. Therefore, we are really sorting on the basis of whether or not the bird touched the anthers, even if they entered the top of the flower.
+
+Yes = 1, No =0
+
+```{r}
+# Including zeros
+MD[, rep_potential := ifelse(stigma_sum_no_na %in% c(0, 1), 0, 
+                                    ifelse(stigma_sum_no_na %in% c(2,3,4,5), 1, NA))]
+```
+
+## 2.3 Chi-Squared
+```{r}
+library(lsr)
+
+table(MD$foraging, MD$rep_potential)
+chisq.test(MD$foraging, MD$rep_potential)
+fisher.test(MD$foraging, MD$rep_potential)
+cramersV(MD$foraging, MD$rep_potential)
+```
+
+## 2.4 Logistic Regression
+
+```{r}
+library(lme4)
+
+# Logistic regression based on foraging strategy
+logit <- glm(rep_potential ~ foraging, data = MD, family = "binomial")
+summary(logit)
+
+# Logistic regression with species_id as a fixed effect --> doesn't work
+logit_s <- glm(rep_potential ~ foraging + species_id, data = MD, family = "binomial")
+summary(logit_s)
+
+# Logistic regression with flower_id as a fixed effect 
+logit_f <- glm(rep_potential ~ foraging + flower_id, data = MD, family = "binomial")
+summary(logit_f)
+
+# Check model fit
+library(performance)
+# check_model(logit, check="outliers") # outliers
+# check_outliers(logit) # outliers
+binned_residuals(logit) # binned residuals
+```
+
+
+## 2.5 Generalized Linear Mixed Model
+
+```{r}
+# Includes species_id and video_id
+gmixed_sv <- glmer(rep_potential ~ foraging + (1|species_id) + (1|video_id), data=MD, family=binomial(link="logit"))
+summary(gmixed_sv)
+
+MuMIn::r.squaredGLMM(gmixed_sv)
+car::Anova(gmixed_sv, type="II", test.statistic="Chisq")
+
+# Includes species_id, video_id, and flower_id
+gmixed_f <- glmer(rep_potential ~ foraging + (1|species_id) + (1|video_id) + (1|flower_id), data=MD, family=binomial(link="logit"))
+summary(gmixed_f)
+
+MuMIn::r.squaredGLMM(gmixed_f)
+car::Anova(gmixed_f, type="II", test.statistic="Chisq")
+
+# Check model fit -> bad test
+# check_model(gmixed_f, check="outliers") # Outliers
+# check_outliers(gmixed_f) # Outliers
+binned_residuals(gmixed_f) # Binned residuals
+```
+Looks like flower_id improves the model! Suggests that birds change their behaviour (and therefore likelihood of nectar landing on the stigma) based on the flower!
+
+## 2.6 Model Checks
+```{r}
+library(DHARMa)
+sim_res <- simulateResiduals(fittedModel = gmixed_f)
+plot(sim_res)
+
+testUniformity(sim_res) # uniformity
+testDispersion(sim_res) # dispersion
+testZeroInflation(sim_res) # zero inflation
+testOutliers(sim_res) # outliers
+
+# Check residuals against predictors
+plotResiduals(sim_res, MD$foraging)
+plotResiduals(sim_res, MD$species_id)
+```
+
+# 3.0 Likelihood of Nectar Deposition
+
+If pollinators have reproductive potential, are trapliners pollinators more likely to deposit nectar on the stigma?
+
+## 3.1 Wilcoxon Rank Sum Test
+
+Using an independent, non-parametric test because the data are ordinal and not paired.
+
+```{r}
+# Filter to only those with reproductive potential
+MD_rep_potential <- MD %>% filter(rep_potential==1) 
+
+# Wilcoxon Rank Sum Test
+wilcox.test(stigma_sum_no_na ~ foraging, data=MD_rep_potential)
+
+# We get the same p-value using a different method
+library(tidyverse)
+library(rstatix)
+library(ggpubr)
+
+stat.test <- MD_rep_potential %>% 
+  wilcox_test(stigma_sum_no_na ~ foraging) %>%
+  add_significance()
+stat.test
+
+# Effect size
+MD_rep_potential %>% wilcox_effsize(stigma_sum_no_na ~ foraging)
+
+# Visualize the results
+ggboxplot(MD_rep_potential, x = "foraging", y = "stigma_sum_no_na", add="jitter")
+```
+
+## 3.2 ANOVA
+
+*Assumptions:*
+
+- Normality: The data within each group should be normally distributed.
+  - Data is not normally distributed because it's ordinal, not exactly numeric. There are only 4 options (2,3,4,5)
+- Homogeneity of variance: The variance of the data within each group should be equal.
+- Independence: The observations within each group should be independent.
+   - Lack of independence when the same bird visits the same flower multiple times
+- Random sampling: Observations within each group have been sampled randomly and are independent of each other.
+
+*Note:* Does not meet major assumptions (normality and independence).
+  
+```{r}
+# ANOVA model
+aov <- aov(stigma_sum_no_na ~ foraging, data = MD_rep_potential) # build model
+summary(aov) # summarize
+
+# Test for normality
+library(car)
+
+par(mfrow = c(1, 2)) # combine plots
+hist(aov$residuals)
+qqPlot(aov$residuals, id = FALSE )
+
+shapiro.test(aov$residuals)
+
+# Tukey test
+TukeyHSD(aov, conf.level=.95)
+```
+
+## 3.3 Linear Model
+
+While the data are ordinal (only 4 possible options: 2,3,4,5), we will treat it as numeric here.
+
+*Assumptions:*
+
+- The true relationship is linear.
+- Errors are normally distributed.
+- Homoscedasticity of errors (or, equal variance around the line).
+- Independence of the observations.
+
+```{r}
+# Plot distribution
+hist(MD_rep_potential$stigma_sum_no_na)
+
+# Regular linear model
+linear <- lm(stigma_sum_no_na ~ foraging, data = MD_rep_potential)
+summary(linear)
+
+# Fixed effects: video_id
+linear_vs <- lm(stigma_sum_no_na ~ foraging + video_id, data = MD_rep_potential)
+summary(linear_vs)
+
+# Fixed effects: video_id, species_id, flower_id -> speices_id ruins it
+linear_vsf <- lm(stigma_sum_no_na ~ foraging + video_id + species_id + flower_id, data = MD_rep_potential)
+summary(linear_vsf)
+
+# Fixed effects: flower_id
+linear_f <- lm(stigma_sum_no_na ~ foraging + flower_id, data = MD_rep_potential)
+summary(linear_f)
+```
+
+## 3.4 Linear Model with Only Core Species
+```{r}
+# Remove VISA and SBRH (so there is only GREH-F, GREH-M and CRWO-F)
+MD_core_species <- MD_rep_potential %>% filter(species != "VISA", species != "SBRH")
+
+# Fixed effects: video_id, species_id, flower_id
+linear_cs_vsf <- lm(stigma_sum_no_na ~ foraging + video_id + species_id + flower_id, data = MD_core_species %>% mutate(video_id = factor(video_id)))
+summary(linear_cs_vsf)
+
+# Fixed effects: video_id, species_id
+linear_cs_vs <- lm(stigma_sum_no_na ~ foraging + video_id + species_id, data = MD_core_species)
+summary(linear_cs_vs)
+
+# Fixed effects: video_id
+linear_cs_v <- lm(stigma_sum_no_na ~ foraging + video_id, data = MD_core_species)
+summary(linear_cs_v)
+
+# Fixed effects: species_id
+linear_cs_s <- lm(stigma_sum_no_na ~ foraging + species_id, data = MD_core_species)
+summary(linear_cs_s)
+
+# Fixed effects: flower_id
+linear_cs_f <- lm(stigma_sum_no_na ~ foraging + flower_id, data = MD_core_species)
+summary(linear_cs_f)
+```
+
+The only fixed effect with marginal significance is video_id, when combined with species_id and flower_id. Flower_id alone doesn't have any implication in these scenarios. Notably not for trapliners.
+
+# 3.5 Mixed Effect 
+
+Here we used species_id to compare species instead of foraging since species_id only has 3 categories: GREH_F, GREH_M, and CRWO_F.
+
+```{r}
+# Load packages
+library(dplyr)
+library(lme4)
+library(car)
+
+# Mixed model: video, flower 
+mixed_vf <- lmer(stigma_sum_no_na ~ species_id + (1|video_id) + (1|flower_id), data = MD_core_species %>% mutate(video_id = factor(video_id)), REML = FALSE)
+summary(mixed_vf)
+Anova(mixed_vf)
+
+# Mixed model REML: video, flower
+mixed_vf_reml <- lmer(stigma_sum_no_na ~ species_id + (1|video_id) + (1|flower_id), data = MD_core_species %>% mutate(video_id = factor(video_id)), REML = TRUE)
+summary(mixed_vf_reml)
+anova(mixed_vf_reml)
+
+# Mixed model REML: video
+mixed_v_reml <- lmer(stigma_sum_no_na ~ species_id + (1|video_id), data = MD_core_species %>% mutate(video_id = factor(video_id)), REML = TRUE)
+summary(mixed_v_reml)
+anova(mixed_v_reml)
+
+# Compare flower vs. no flower with AIC
+AIC(mixed_vf_reml, mixed_v_reml)
+
+# Testing if flower_id is significant
+anova(mixed_vf_reml, mixed_v_reml)
+```
+Flower_id is marginally significant, suggesting that it would be interesting to pursue the effect of trait matching on fruit set.
+
+# 4.0 Explore External Factors
+
+In section 2.5 (GLMM for Q1) and 3.5 (Mixed model for Q2) we saw that flower improves the models. This gives us reason to pursue the question of trait matching, therefore, we should explore it in further detail.
+
+## 4.1 Explore flower_id as Fixed Effect from Q1
+
+For Q1, while flower_id has an effect on the difference between the reproductive potential of trapliners vs. territorials, this variation only applies to territorials, because nearly all trapliner visits contribute to reproductive potential, whereas only about hald of territorial visits contribute.
+
+```{r}
+# Test models with species_id instead of foraging
+gmixed_test <- glmer(rep_potential ~ species_id + (1|flower_id), data=MD, family=binomial(link="logit"))
+summary(gmixed_test)
+
+logit_test <- glm(rep_potential ~ species_id, data = MD, family = "binomial")
+summary(logit_test)
+
+# Table totals
+table(MD$rep_potential, MD$species_id)
+chisq.test(MD$rep_potential, MD$species_id)
+
+# Search for flowers with multiple visits
+MD %>% 
+  filter(species == "CRWO") %>%
+  group_by(flower_id) %>%
+  summarise(n = n())
+
+# Check videos with multiple visits
+MD %>% filter(video_id == 28)
+```
+
+The totals table tells us that the variation caused by flower must come from changes in behaviour of CRWO, because GREH's nearly always have the same behaviour (ie. have reproductive potential, rep_potential = 1). 
+
+## 4.2 Explore flower_id as a Random Effect from Q2
+
+For Q2, flower_id has an effect on the likelihood of nectar landing on the stigma based on foraging strategy. 
+
+```{r}
+# Check totals
+table(MD_core_species$stigma_sum_no_na, MD_core_species$species_id)
+
+Species_summary <- MD_core_species %>%
+  group_by(flower_id, species_id) %>%
+  summarize(n=n())
+
+with(Species_summary, table(species_id, n))
+```
+
+Here, most of the variation comes from trapliners because territorial birds rarely visit the same flower multiple times with reproductive potential.
+
+# 5.0 Graph Only Flower Contact
+
+```{r}
+library(ggplot2)
+library(tidyr)
+library(ggmosaic)
+
+MD_Plot <- table(MD$species, MD$stigma_sum)
+MD_Plot <- data.frame(MD_Plot) %>%
+  rename(Species = Var1,
+         num = Var2,
+         freq = Freq)
+
+MD_Plot$Species <- factor(MD_Plot$Species, 
+                          levels=c("SBRH", "CRWO", "VISA", "GREH"))
+
+flower_contact_mosaic_plot <- ggplot(MD_Plot) +
+  geom_mosaic(aes(weight=freq, x=product(Species), fill=num), alpha = 1) +
+  scale_fill_manual(values=c("#F4F6FC","#D5E1ED", "#B3D0DF", "#82B1CD", "#5089B5", "#315F96")) +
+  labs(x = "Species", y = "Stigma interactions", fill = "Total score") + 
+  scale_y_continuous(labels = NULL) +
+  theme_minimal() + 
+  theme(panel.grid = element_blank(),
+    panel.border = element_blank(),
+    panel.background = element_blank(),
+    plot.background = element_rect(fill = "transparent", colour = NA),
+    axis.text.y = element_blank(),
+    legend.title = element_text(size = 12),
+    legend.text = element_text(size = 10),
+    axis.text.x = element_text(size = 10),
+    axis.title = element_text(size = 12)) 
+  
+flower_contact_mosaic_plot
+
+ggsave(filename = "../../Figures/flower_contact_mosaic_plot.png",
+  plot = flower_contact_mosaic_plot,
+  bg = "transparent",
+  width = 9,
+  height = 5,
+  units = "in",
+  dpi = 300)
+```
+

@@ -1,0 +1,488 @@
+---
+title: "Stigma Interactions"
+output:
+  pdf_document:
+    df_print: paged
+---
+# 1.0 Acquire Data
+
+
+## 1.1 General Query
+```{r}
+source("sqlite_db.R")
+
+# Create query
+query <- 
+"
+SELECT 
+    v.framerate,
+    v.date,
+    vr.species,
+    vr.sex,
+    vt.robbing,
+    vt.drink_from_bract,
+    vt.drink_from_flower,
+    vt.down_pressure,
+    vt.pollen_spray,
+    vt.anther_sprawl,
+    vt.anther_contact,
+    vt.contact_wt_stigma,
+    vt.first_contact,
+    vt.stigma_contact,
+    vt.end_stigma_contact,
+    vt.end_contact
+FROM 
+    video v
+JOIN 
+    visitor vr ON v.id = vr.video
+JOIN 
+    visit vt ON vr.id = vt.visitor
+WHERE 
+    vt.video = v.id;
+"
+
+# Execute query and store result
+FV <- execute_query(query)
+head(FV)
+```
+
+*Variables:*
+
+For full list of available variables, see: https://befitting-spinach-377.notion.site/Final-Metrics-e80e73add40d4c15bb05e2eebeb4f18c?pvs=74
+
+## 1.2 Query for Stigma-Only Variables
+```{r}
+source("floral_visitation_db.R")
+
+# Create query
+query <- 
+"
+SELECT 
+    v.drink_from_flower,
+    v.drink_from_bract,
+    v.robbing,
+    v.contact_wt_stigma,
+    v.anther_sprawl,
+    v.anther_contact,
+    v.down_pressure,
+    v.pollen_spray,
+    vi.species,
+    vi.sex,
+    CASE 
+        WHEN v.drink_from_flower IS NULL THEN NULL
+        WHEN v.drink_from_flower = 1 AND COALESCE(v.drink_from_bract, 0) = 0 AND COALESCE(v.robbing, 0) = 0 THEN 1
+        ELSE 0
+    END AS enter_flower_top,
+    CASE 
+        WHEN v.drink_from_flower IS NULL THEN NULL
+        ELSE COALESCE(v.contact_wt_stigma, 0) + COALESCE(v.anther_sprawl, 0) + COALESCE(v.down_pressure, 0) + COALESCE(v.pollen_spray, 0) +
+             CASE 
+                 WHEN v.drink_from_flower = 1 AND COALESCE(v.drink_from_bract, 0) = 0 AND COALESCE(v.robbing, 0) = 0 THEN 1
+                 ELSE 0
+             END
+    END AS stigma_sum,
+    CASE 
+        WHEN v.contact_wt_stigma IS NULL OR v.anther_sprawl IS NULL OR v.down_pressure IS NULL OR v.pollen_spray IS NULL OR
+             (v.drink_from_flower IS NOT NULL AND (v.drink_from_bract IS NULL OR v.robbing IS NULL)) THEN NULL
+        ELSE COALESCE(v.contact_wt_stigma, 0) + COALESCE(v.anther_sprawl, 0) + COALESCE(v.down_pressure, 0) + COALESCE(v.pollen_spray, 0) +
+             CASE 
+                 WHEN v.drink_from_flower = 1 AND COALESCE(v.drink_from_bract, 0) = 0 AND COALESCE(v.robbing, 0) = 0 THEN 1
+                 ELSE 0
+             END
+    END AS stigma_sum_no_na
+FROM 
+    visit v
+JOIN 
+    visitor vi ON v.visitor = vi.id;
+  "
+  
+# Execute query and store result
+FV_stigma <- execute_query(query)
+FV_stigma
+```
+
+*Additional Variables:*
+
+* enter_flower_top: did the bird enter the flower from the top (1 if yes, 0 if no)? Or did they rob or drink from the bract? This was calculated with the following rules: it is 1 if drink_from_flower is 1 AND if drink_from_bract and robbing are both 0; if drink_from_flower is NULL, then enter_flower_top should also be NULL; otherwise enter_flower_top should be 0. 
+* stigma_sum: the sum of the 5 relevant stigma interactions. This was calcualted with the following rules: it is the sum of contact_wt_stigma, anther_sprawl, down_pressure, pollen_spray, and enter_flower_top, where if drink_from_flower is NULL, stimga_sum is also be NULL. 
+* stigma_sum_no_na: the sum of the 5 relevant stigma interactions where if one of the 5 variables is NULL, the total is also NULL so as not to skew the result. This was calculated with the following rules: it is the sum of contact_wt_stigma, anther_sprawl, down_pressure, pollen_spray, and enter_flower_top, where if any of the variables are NULL, stimga_sum is also be NULL.
+
+## 1.3 Query for Stigma-Only Variables Updated
+```{r}
+source("floral_visitation_db.R")
+
+# Create query
+query <- 
+"
+SELECT 
+    v.drink_from_flower,
+    v.drink_from_bract,
+    v.robbing,
+    v.contact_wt_stigma,
+    v.anther_sprawl,
+    v.anther_contact,
+    v.down_pressure,
+    v.pollen_spray,
+    vi.species,
+    vi.sex,
+    CASE 
+        WHEN v.drink_from_flower IS NULL THEN NULL
+        WHEN v.drink_from_flower = 1 AND COALESCE(v.drink_from_bract, 0) = 0 AND COALESCE(v.robbing, 0) = 0 THEN 1
+        ELSE 0
+    END AS enter_flower_top,
+    CASE 
+        WHEN v.anther_contact IS NULL OR v.contact_wt_stigma IS NULL OR v.down_pressure IS NULL OR v.pollen_spray IS NULL OR
+             (v.drink_from_flower IS NOT NULL AND (v.drink_from_bract IS NULL OR v.robbing IS NULL)) THEN NULL
+        ELSE COALESCE(v.anther_contact, 0) + COALESCE(v.contact_wt_stigma, 0) + COALESCE(v.down_pressure, 0) + COALESCE(v.pollen_spray, 0) +
+             CASE 
+                 WHEN v.drink_from_flower = 1 AND COALESCE(v.drink_from_bract, 0) = 0 AND COALESCE(v.robbing, 0) = 0 THEN 1
+                 ELSE 0
+             END
+    END AS stigma_sum_no_na
+FROM 
+    visit v
+JOIN 
+    visitor vi ON v.visitor = vi.id;
+  "
+  
+# Execute query and store result
+FV_new <- execute_query(query)
+FV_new
+```
+
+# 2.0 Preliminary Stats
+Overarching question: Are effective hummingbird pollinators more likely to deposit nectar on the stigma?
+
+## 2.1 Chi-Squared and Fisher Tests for Individual Binary Variables
+```{r}
+library(lsr)
+
+# Drinking from flower
+table(FV$species, FV$drink_from_flower)
+chisq.test(FV$species, FV$drink_from_flower)
+fisher.test(FV$species, FV$drink_from_flower)
+cramersV(FV$species, FV$drink_from_flower)
+
+# Contact with stigma
+table(FV$species, FV$contact_wt_stigma)
+chisq.test(FV$species, FV$contact_wt_stigma)
+fisher.test(FV$species, FV$contact_wt_stigma)
+cramersV(FV$species, FV$contact_wt_stigma)
+
+# Anther sprawl
+table(FV$species, FV$anther_sprawl)
+chisq.test(FV$species, FV$anther_sprawl)
+fisher.test(FV$species, FV$anther_sprawl)
+cramersV(FV$species, FV$anther_sprawl)
+
+# Anther contact
+table(FV$species, FV$anther_contact)
+chisq.test(FV$species, FV$anther_contact)
+fisher.test(FV$species, FV$anther_contact)
+cramersV(FV$species, FV$anther_contact)
+
+# Downward pressure
+table(FV$species, FV$down_pressure)
+chisq.test(FV$species, FV$down_pressure)
+fisher.test(FV$species, FV$down_pressure)
+cramersV(FV$species, FV$down_pressure)
+
+# Pollen spray
+table(FV$species, FV$pollen_spray)
+chisq.test(FV$species, FV$pollen_spray)
+fisher.test(FV$species, FV$pollen_spray)
+cramersV(FV$species, FV$pollen_spray)
+
+# Robbing
+table(FV$species, FV$robbing)
+chisq.test(FV$species, FV$robbing)
+fisher.test(FV$species, FV$robbing)
+cramersV(FV$species, FV$robbing)
+
+# Drinking from bract
+table(FV$species, FV$drink_from_bract)
+chisq.test(FV$species, FV$drink_from_bract)
+fisher.test(FV$species, FV$drink_from_bract)
+cramersV(FV$species, FV$drink_from_bract)
+```
+*Note:* All are VERY significant! :) 
+
+## 2.2 ANOVA and Kruskal-Wallis Tests
+
+### 2.2.1 With NA's
+```{r}
+library(ggplot2)
+# with NA's
+ggplot(FV_stigma, aes(y=stigma_sum, x=species, colour=sex)) +
+  geom_boxplot() +
+  geom_jitter() +
+  theme_bw()
+
+# ANOVA
+summary(aov(stigma_sum ~ species, data = FV_stigma))
+
+# Kruskal-Wallis test
+kruskal.test(stigma_sum ~ species, data = FV_stigma)
+```
+
+
+### 2.2.2 Without NA's
+```{r}
+# without NA's
+ggplot(FV_stigma, aes(y=stigma_sum_no_na, x=species, colour=sex)) +
+  geom_boxplot() +
+  geom_jitter() +
+  theme_bw() + 
+  labs(y = "sum of stigma interactions")
+
+# ANOVA
+summary(aov(stigma_sum_no_na ~ species, data = FV_stigma))
+
+# Kruskal-Wallis test
+kruskal.test(stigma_sum ~ species, data = FV_stigma)
+```
+
+### 2.2.3 Enter Flower Subset (Does Not Include Scores of 0)
+```{r}
+library(dplyr)
+
+# only if the bird went in the flower
+FV_stigma %>% filter(stigma_sum>0) %>%
+  ggplot(aes(y=stigma_sum, x=species, colour=sex)) +
+  geom_boxplot() +
+  geom_jitter() +
+  theme_bw()
+
+# ANOVA
+summary(aov(stigma_sum>0 ~ species, data = FV_stigma))
+
+# Kruskal-Wallis test
+kruskal.test(stigma_sum>0 ~ species, data = FV_stigma)
+```
+
+### 2.2.4 Enter Flower, No NA's
+```{r}
+# only if the bird went in the flower, no NA's
+FV_stigma %>% filter(stigma_sum_no_na>0) %>%
+  ggplot(aes(y=stigma_sum_no_na, x=species, colour=sex)) +
+  geom_boxplot() +
+  geom_jitter(height=0.05, width=0.25) +
+  theme_bw()
+
+# ANOVA
+summary(aov(stigma_sum_no_na>0 ~ species, data = FV_stigma))
+
+# Kruskal-Wallis test
+kruskal.test(stigma_sum_no_na>0 ~ species, data = FV_stigma)
+```
+
+## 2.3 Mosaic Plot
+
+## 2.3.1 Plots
+```{r}
+library(ggmosaic)
+
+FV_stigma %>% filter(is.na(stigma_sum_no_na)==FALSE) %>%
+  ggplot() +
+  geom_bar(aes(x=species, fill=as.factor(stigma_sum_no_na))) + 
+  theme_minimal() +
+  scale_fill_brewer(palette="Reds", name = "stigma interactions")
+
+# Set stigma_sum_no_na as factor
+FV_stigma_factor <- FV_stigma
+FV_stigma_factor$stigma_sum_no_na <- as.factor(FV_stigma_factor$stigma_sum_no_na)
+FV_stigma_factor$species <- factor(FV_stigma_factor$species, levels=c("SBRH", "CRWO", "VISA", "GREH"))
+
+# Table data
+stigma_totals <- table(FV_stigma_factor$species, FV_stigma_factor$stigma_sum_no_na)
+stigma_totals_all <- table(FV_stigma_factor$species, FV_stigma_factor$stigma_sum)
+
+# Mosaic plot (no na's)
+mosaicplot(x= stigma_totals,
+           color=c("seashell","pink","hotpink","maroon","darkred", "black"), 
+           main="Stigma Total", ylab="Stigma Interactions", xlab="Species",
+           off=0)
+
+legend("right",legend = c("0", "1", "2", "3", "4", "5"), fill = c("seashell", "pink", "hotpink", "maroon", "darkred", "black"))  
+
+# Mosaic plot (with na's)
+mosaicplot(x= stigma_totals_all,
+           color=c("#FFFFDC","#CCCCB0","#999984","#666658","#33332C", "#000000"), 
+           main="Stigma Total", ylab="Stigma Interactions", xlab="Species",
+           off=0)
+
+# New mosaic plot (uses anther_contact instead of contact_wt_stigma and contact_wt_stigma instead of anther sprawl)
+FV_new$stigma_sum_no_na <- as.factor(FV_new$stigma_sum_no_na)
+FV_new$species <- factor(FV_new$species, levels=c("SBRH", "CRWO", "VISA", "GREH"))
+FV_new_totals <- table(FV_new$species, FV_new$stigma_sum)
+mosaicplot(x= FV_new_totals,
+           color=c("#FFFFDC","#CCCCB0","#999984","#666658","#33332C", "#000000"), 
+           main="Stigma Total", ylab="Stigma Interactions", xlab="Species",
+           off=0)
+```
+
+## 2.3.2 Colours
+```{r}
+# Greens: Mosaic Plot with Manuscript Colours 
+# uses anther_contact instead of contact_wt_stigma and contact_wt_stigma instead of anther sprawl
+mosaicplot(x= FV_new_totals,
+           color=c("#9dc183","#7d9a68", "#5e734e", "#3e4d34", "#1f261a", "#000000"), 
+           main="Stigma Total", 
+           ylab="Stigma Interactions", xlab="Species",
+           off=0)
+
+# Pinks
+mosaicplot(x= FV_new_totals,
+           color=c("seashell","pink","hotpink","maroon","darkred", "black"), 
+           main="Stigma Total", 
+           ylab="Stigma Interactions", xlab="Species",
+           off=0)
+
+# Purple palette
+mosaicplot(x= FV_new_totals,
+           color=c("#EBDEF0","#C39BD3", "#8E44AD", "#6C3483", "#4A235A", "#000000"), 
+           main="Stigma Total", 
+           ylab="Stigma Interactions", xlab="Species",
+           off=0)
+
+# Blues
+mosaicplot(x= FV_new_totals,
+           color=c("#EFF3FF","#C6DBEF", "#9ECAE1", "#6BAED6", "#3182BD", "#08519C"), 
+           main="Stigma Total", 
+           ylab="Stigma Interactions", xlab="Species",
+           off=0)
+```
+
+## 2.3.3 GGPlot Mosaic Plot
+```{r}
+library(tidyr)
+library(ggmosaic)
+
+FV_long_ggplot <- data.frame(FV_new_totals) %>%
+  rename(Species = Var1,
+         num = Var2,
+         freq = Freq)
+
+FV_long_ggplot$Species <- factor(FV_long_ggplot$Species, 
+                                 levels=c("SBRH", "CRWO", "VISA", "GREH"))
+
+ggplot_mosaic_plot <- ggplot(FV_long_ggplot) +
+  geom_mosaic(aes(weight=freq, x=product(Species), fill=num), alpha = 1) +
+  scale_fill_manual(values=c("#EEEEE8","#DDDDD2", "#CCCCBB", "#AAAA8E", "#868664", "#595943")) +
+  labs(x = "Species", y = "Stigma interactions", fill = "Total score") + 
+  scale_y_continuous(labels = NULL) +
+  theme_minimal() + 
+  theme(panel.grid = element_blank(),
+    panel.border = element_blank(),
+    panel.background = element_blank(),
+    plot.background = element_rect(fill = "transparent", colour = NA),
+    axis.text.y = element_blank(),
+    legend.title = element_text(size = 10)) 
+  
+ggplot_mosaic_plot
+
+ggsave(filename = "Figures/mosaic_plot.png",
+  plot = ggplot_mosaic_plot,
+  bg = "transparent",
+  width = 8,
+  height = 4,
+  units = "in",
+  dpi = 300)
+```
+
+## 2.4 Presentations
+```{r}
+# Green mosaic plot - presentations
+mosaicplot(x= stigma_totals,
+           color=c("#FFFFDC","#CCCCB0","#999984","#666658","#33332C", "#000000"), 
+           main="Stigma Total", ylab="Stigma Interactions", xlab="Species",
+           off=0)
+```
+
+# 3.0 Reproductive Potential
+Are trapliners more likely to contribute to HETO reproduction?
+
+## 3.1 Foraging Types 
+Group Trapliners and Territorials
+```{r}
+# Add column for "foraging", referring to foraging type (trapliner vs. territorial)
+library(data.table)
+FV_stigma <- as.data.table(FV_stigma)
+
+FV_stigma[, foraging := ifelse(species %in% c("GREH", "VISA"), "trapliner", 
+                        ifelse(species %in% c("SBRH", "CRWO"), "territorial", NA))]
+```
+
+## 3.2 Reproductive Potential 
+No Reproductive Potential: Group 0's and 1's
+Reproductive Potential: Group 2-5's
+```{r}
+# Including zeros
+FV_stigma[, rep_potential := ifelse(stigma_sum_no_na %in% c(0, 1), "No", 
+                                    ifelse(stigma_sum_no_na %in% c(2,3,4,5), "Yes", NA))]
+# Excluding zeros (removes the visits where the bird didn't enter the top of the flower (i.e. robbers and thieves))
+FV_stigma[, rep_potential_ex := ifelse(stigma_sum_no_na %in% c(1), "No", 
+                                    ifelse(stigma_sum_no_na %in% c(2,3,4,5), "Yes", NA))]
+```
+*Note:* I am only working with the "stigma_sum_no_na" column because it removes all rows where there is at least one NA any of the 5 binary variables.
+
+## 3.3 Chi-Squared
+```{r}
+# Including zeros
+table(FV_stigma$foraging, FV_stigma$rep_potential)
+chisq.test(FV_stigma$foraging, FV_stigma$rep_potential)
+fisher.test(FV_stigma$foraging, FV_stigma$rep_potential)
+cramersV(FV_stigma$foraging, FV_stigma$rep_potential)
+
+# Excluding zeros
+table(FV_stigma$foraging, FV_stigma$rep_potential_ex)
+chisq.test(FV_stigma$foraging, FV_stigma$rep_potential_ex)
+fisher.test(FV_stigma$foraging, FV_stigma$rep_potential_ex)
+cramersV(FV_stigma$foraging, FV_stigma$rep_potential_ex)
+```
+
+
+# 4.0 Likelihood of Nectar Depositon
+If pollinators have reproductive potential, are trapliners pollinators more likely to deposit nectar on the stigma?
+
+## 4.1 Wilcoxon Rank Sum Test
+Using an independent, non-parametric test because the data are ordinal and not paired.
+```{r}
+# Wilcoxon Rank Sum Test
+FV_stigma_clean <- FV_stigma %>% filter(rep_potential=="Yes") # filter to only those with reproductive potential
+wilcox.test(stigma_sum_no_na ~ foraging, data=FV_stigma_clean)
+
+# We get the same p-value using a different method
+library(tidyverse)
+library(rstatix)
+library(ggpubr)
+
+stat.test <- FV_stigma_clean %>% 
+  wilcox_test(stigma_sum_no_na ~ foraging) %>%
+  add_significance()
+stat.test
+
+# Effect size
+FV_stigma_clean %>% wilcox_effsize(stigma_sum_no_na ~ foraging)
+
+# Visualize the results
+
+ggboxplot(FV_stigma_clean, x = "foraging", y = "stigma_sum_no_na", add="jitter")
+```
+
+# 5.0 Mean Scores
+```{r}
+library(Rmisc)
+
+summary_FV <- summarySE(
+  data = FV_stigma,
+  measurevar = "stigma_sum_no_na",
+  groupvars = "species",
+  na.rm = TRUE)
+
+summary_FV$lower <- summary_FV$stigma_sum_no_na - summary_FV$ci
+summary_FV$upper <- summary_FV$stigma_sum_no_na + summary_FV$ci
+
+summary_FV
+```
+
