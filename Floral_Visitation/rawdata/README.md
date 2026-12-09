@@ -1,13 +1,11 @@
 # Data README: Floral Visitation
 
-Videos were taken in March - September 2024.
+**Created by:** Ferne Kotlyar \| **Date created:** December 08, 2026
 
-### Data Description
+**Updated by:** Ferne Kotlyar \| **Date updated:** December 09, 2026
 
-After the videos were taken in the field, they were downloaded and analyzed frame by frame using Davinci Resolve. Data was recorded in an SQL database with 5 different tables: video, visitor (video and visitor were 1:1, where each video had one visitor and what made a visitor unique was that it was in a single video), visit (a visitor could visit multiple times or multiple flowers), inflorescence (an inflorescence could have multiple flowers; an inflorescence could appear in multiple videos, but a video could only have one inflorescence), and flower.
+Videos were taken in the field in March - September 2024 mainly by Michael Atencio and Ferne Kotlyar with some help from Felipe Torres-Vanegas and Andy Jones. The videos were later downloaded and analyzed frame by frame using Davinci Resolve by Ferne Kotlyar. Data was recorded in an SQL database; see Data_Dictionary for more details.
 
-![SQL Relationship Diagram](sql_relationship_diagram.png)
+## Raw Data Files
 
-**Data Columns:** Most data column names are (hopefully) pretty self-explanatory. Except for CP, which stands for "carrying pollen".
-
-**Data file name:** floral_visitation.sqlite
+- **floral_visitation.sqlite:** data recorded in DBeaver after processing each video frame by frame.
