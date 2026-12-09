@@ -1,0 +1,47 @@
+Pollination_Date,Collection_Date,Plant_ID,Bract,Pollination_Time,Treatment_N_F,Treatment,Pollen_Source,Flower,Applier,Notes
+09-Mar,10-Mar,52096,2,8:48,Far,Little,52072,,Ferne,Mites
+09-Mar,10-Mar,52096,3,8:53,Far,Lots,52072,,Ferne,Finger touched style
+09-Mar,10-Mar,52085,4,8:58,Far,Little,52072,,Ferne,
+09-Mar,10-Mar,52051,5,9:07,Far,Lots,52072,,Ferne,
+09-Mar,10-Mar,52055,5,9:15,Far,Little,52072,,Ferne,Mites
+09-Mar,10-Mar,52055,7,9:20,Far,Lots,52072,,Ferne,
+09-Mar,10-Mar,52053,5,9:23,Far,Little,52072,,Ferne,
+09-Mar,10-Mar,52053,6,9:31,Far,Lots,52072,,Ferne,
+09-Mar,10-Mar,52053,8,9:37,Far,Little,52072,,Ferne,
+09-Mar,10-Mar,52087,3,9:43,Near,Lots,52100,,Ferne,
+09-Mar,10-Mar,52066,6,10:00,Near,Little,52100,,Ferne,
+09-Mar,10-Mar,52093,5,10:05,Near,Lots,52100,,Ferne,
+09-Mar,10-Mar,52039,4,10:12,Near,Little,52100,,Ferne,
+09-Mar,10-Mar,52039,7,10:20,Near,Lots,52100,,Ferne,
+09-Mar,10-Mar,52018,3,11:05,Far,Little,52100,,Ferne,
+09-Mar,10-Mar,52018,6,11:10,Far,Lots,52100,,Ferne,
+09-Mar,10-Mar,52017,1,11:15,Far,Little ,52100,,Ferne,
+09-Mar,10-Mar,52017,3,11:17,Far,Lots ,52100,,Ferne,
+09-Mar,10-Mar,52017,4,11:20,Far,Little ,52100,,Ferne,
+09-Mar,10-Mar,52017,6,11:25,Far,Lots,52100,,Ferne,
+23-Mar,24-Mar,52005,4,8:54,Far,Little ,52041,F1,Ferne,
+23-Mar,24-Mar,52005,6,9:01,Far,Lots,52041,F1,Ferne,
+23-Mar,24-Mar,52037,4,9:10,Far,Little,52013,F1,Ferne,
+23-Mar,24-Mar,52038,1,9:17,Far,Lots,52013,F1,Ferne,
+23-Mar,24-Mar,52038,5,9:20,Far,Little,52046,F1,Ferne,
+23-Mar,24-Mar,52027,3,9:30,Far,Lots,52046,F1,Ferne,
+23-Mar,24-Mar,52030,3,9:36,Far,Little,52046,F2,Ferne,
+23-Mar,24-Mar,52030,7,9:41,Far,Lots,52046,F2,Ferne,
+23-Mar,24-Mar,52029,1,9:45,Far,Little,52049,F1,Ferne,
+23-Mar,24-Mar,52029,3,9:52,Far,Lots,52049,F1,Ferne,
+23-Mar,24-Mar,52029,5,9:56,Far,Little,52048,F1,Ferne,
+23-Mar,24-Mar,52035,1,10:02,Far,Lots,52048,F1,Ferne,
+23-Mar,24-Mar,52034,2,10:11,Far,Little,52048,F2,Ferne,
+23-Mar,24-Mar,52034,6,10:13,Far,Lots,52048,F2,Ferne,
+23-Mar,24-Mar,52001,1,10:23,Far,Little ,52102,F1,Ferne,Originally 52049C
+23-Mar,24-Mar,52004,1,10:26,Far,Lots,52102,F1,Ferne,Originally 52049C
+23-Mar,24-Mar,52004,2,10:28,Far,Little,52102,F2,Ferne,Originally 52049C
+23-Mar,24-Mar,52066,2,10:30,Far,Lots,52102,F2,Ferne,Originally 52049C
+23-Mar,24-Mar,52066,7,10:32,Far,Little,52103,F1,Ferne,Originally 52049B
+23-Mar,24-Mar,52051,5,10:39,Far,Lots,52103,F1,Ferne,Originally 52049B
+23-Mar,24-Mar,52089,2,10:43,Far,Little,52103,F2,Ferne,Originally 52049B
+23-Mar,24-Mar,52050,2,10:45,Far,Lots,52103,F2,Ferne,Originally 52049B
+23-Mar,24-Mar,52039,3,10:52,Far,Little,52045,F1,Ferne,Maybe old pollen
+23-Mar,24-Mar,52039,6,11:04,Far,Lots,52045,F2,Ferne,
+23-Mar,24-Mar,52025,2,11:06,Far,Little,52019,F1,Ferne,Pollen comes from Tinamu (ie. about 400m away)
+23-Mar,24-Mar,52024,2,11:08,Far,Lots,52019,F1,Ferne,Pollen comes from Tinamu (ie. about 400m away)

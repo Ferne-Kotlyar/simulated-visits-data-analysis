@@ -1,0 +1,15 @@
+Flower_ID,Site,Cluster,Plant_ID,Bract,Label,Treatment_Date,Treatment_Type,Treatment,Pollen_Source,Pollen_Source_Location,Notes,Collection_Date,Seed_Num,Fruit_Weight,Fruit_Width,Seed_1,Seed_2,Seed _3
+G-28,Gamboa,Gamboa,52060,1,Yellow,13-Mar,Stub,NN,52008,Gamboa,Collected,11-May,3,0.85,10.05,0.13,0.12,0.12
+G-33,Gamboa,Gamboa,52056,2,Red,13-Mar,Stub,Far,52051,Kress_G2,Collected,11-May,3,0.6,9.2,0.1,0.11,0.1
+G-34,Gamboa,Gamboa,52056,3,Yellow,13-Mar,Stub,NN,52059,Gamboa,Collected,01-Jun,3,0.34,8.99,0.11,0.11,0.11
+G-5,Gamboa,Gamboa,52073,1,Blue,14-Mar,HP_Open,Far,52025,Kress_Ava,Collected,11-May,2,0.48,8.85,0.07,0.09,N/A
+K-1,Kress,Ava,52025,1,Green,21-Mar,HP_Open,NN,52062,Kress_Ava,Collected,30-May,2,0.62,8.08,0.11,0.09,N/A
+K-2,Kress,Ava,52062,3,White,21-Mar,HP_Open,Self,52062,Kress_Ava,Collected,30-May,2,0.6,8,0.09,0.1,N/A
+K-21,Kress,Gr_2,52092,2,Blue,28-Mar,HP_Open,Far,52017,LC_Forest_Tinamnu,Collected,30-May,1,0.42,8.25,0.1,N/A,N/A
+K-86,Kress,Gr_2,52066,2,Black_Red,23-Mar,Dusty,Lots,52102,LC_Forest_MDL,Collected,30-May,1,0.34,7.71,0.05,N/A,N/A
+LC-6,LC_Forest,Tower,52027,2,White,21-Mar,HP_Open,Self,52027,LC_Forest_Tower,Collected,20-Jun,1,0.28,8.25,0.07,N/A,N/A
+K-126,Kress,Gr_1,52237,4,Yellow,28-Apr,Stub,NN,52200,Kress_G1,False_Fruit,21-Sep,0,N/A,N/A,N/A,N/A,N/A
+K-138,Kress,Gr_1,52220,3,White,25-Apr,HP_Open,Self,52220,Kress_G1,False_Fruit,21-Sep,0,N/A,N/A,N/A,N/A,N/A
+K-160,Kress,Gr_1,52204,6,Yellow,03-May,Stub,NN,52221,,False_Fruit,21-Sep,0,N/A,N/A,N/A,N/A,N/A
+K-17,Kress,Gr_3,52097,1,Blue,21-Mar,HP_Open,Far,52033,,False_Fruit,21-Sep,0,N/A,N/A,N/A,N/A,N/A
+K-84,Kress,Gr_2,52004,1,Black_Red,23-Mar,Dusty,Lots,52102,LC_Forest_MDL,False_Fruit,12-Oct,0,N/A,N/A,N/A,N/A,N/A

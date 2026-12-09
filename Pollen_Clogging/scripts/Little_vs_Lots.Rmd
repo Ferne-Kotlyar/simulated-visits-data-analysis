@@ -1,0 +1,47 @@
+---
+title: "Little vs. Lots"
+# output: html_notebook
+---
+## Load Packages
+```{r}
+packages <- c("tidyverse") # for data cleaning
+              # (contains ggplot2, dplyr, stringr, tidyr, readr)
+
+for (pkg in packages) {
+  if (!require(pkg, character.only = TRUE, quietly = TRUE)) {
+    install.packages(pkg)
+    library(pkg, character.only = TRUE)
+  }
+}
+```
+
+
+## Load Data
+
+```{r}
+# Pollination data
+little_lots_poll <- read_csv("../rawdata/Pollen_Amount_Exp_Dusty_Mar_23.csv")
+
+# Fruit set data
+little_lots_FS <- read_csv("../rawdata/All_Fruit_Set_2023.csv")
+```
+
+## Combine pollination and fruit set data
+
+```{r}
+little_lots_FS <- little_lots_FS %>% 
+  filter(little_lots_FS$Treatment_Type == "Dusty")
+
+little_lots <- merge(little_lots_poll, little_lots_FS, 
+                     by = c("Treatment", "Plant_ID", "Pollen_Source", "Bract"),
+                     all.x = TRUE)
+
+little_lots$Fruit_Set <- ifelse(is.na(little_lots$Flower_ID) == FALSE, "yes", "no")
+```
+
+## Chi-Squared
+
+```{r}
+table(little_lots$Treatment, little_lots$Fruit_Set)
+chisq.test(table(little_lots$Treatment, little_lots$Fruit_Set))
+```

@@ -1,13 +1,13 @@
-# Nectar deposition on stigma links trait matching to plant reproductive success
+# Nectar contributes to mate selection in a hummingbird-pollinated plant
 
-Data, analysis, and documentation for the "Nectar deposition on stigma links trait matching to plant reproductive success" manuscript.
+Data, analysis, and documentation for the "Nectar contributes to mate selection in a hummingbird-pollinated plant" manuscript.
 
 ### Licenses
 
 - **Code**: MIT License, see [LICENSE](LICENSE)
 - **Data**: Creative Commons Attribution 4.0 International (CC BY 4.0), see [LICENSE-DATA](LICENSE-DATA.txt)
 
-This repository contains 5 experiments.
+This repository contains 6 experiments.
 
 ## 1.0 Floral Visitation ([Floral Visitation](Floral_Visitation))
 
@@ -57,12 +57,16 @@ Here we show that hand pollinations with simulated specialist hummingbird visits
 
 **Matching manuscript sections (Extended Data)**
 
-- Nectar extraction is not reproducible
-
 - Replication of pollinator recognition
-
-- Replication of nectar extraction
 
 Here we show that while pollinator recognition (described by [Betts et al., 2015](https://www.pnas.org/doi/10.1073/pnas.1419522112)) exists in *Heliconia tortuosa* and is reproducible, however the proposed nectar extraction mechanism is not.
 
 ![**Manuscript Figure 2:** **Mean pollen tube abundance following different pollination treatments.** (a) Effect of hand pollination alone vs. hand pollination plus visitation from pollen-free specialist Green Hermits (*Phaethornis guy*) or generalist Rufous-tailed (*Amazilia tzacatl*) hummingbirds. (b) Effect of hand pollination alone vs. hand pollination combined with nectar extraction. Error bars represent ± 1 bootstrapped standard errors.](Figures/av_hpne_results_fig.png)
+
+## 6.0 Test for Pollen Clogging ([Pollen Clogging](Pollen_Clogging))
+
+**Matching manuscript sections (Extended Data)**
+
+- Pollen clogging experiment
+
+We showed that there was no difference in fruit set due to pollen clogging of the stigma.
